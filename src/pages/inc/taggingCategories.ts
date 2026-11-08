@@ -38,6 +38,8 @@ export const TAGGING_CATEGORIES: TaggingCategoryDef[] = [
   { id: 'role_16', label: 'התאמה', labelEn: 'Adaptation' },
   { id: 'role_17', label: 'הגהה', labelEn: 'Emendation' },
   { id: 'role_18', label: 'המשך', labelEn: 'Continuation' },
+  { id: 'role_19', label: 'הצעה', labelEn: 'Proposal' },
+  { id: 'role_20', label: 'היסק או הסבר', labelEn: 'Inference or Explanation' },
   { id: 'role_28', label: 'שונות', labelEn: 'Miscellaneous' },
 ];
 
