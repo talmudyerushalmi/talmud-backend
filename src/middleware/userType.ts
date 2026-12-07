@@ -11,18 +11,19 @@ export enum UserGroup  {
   Editor = "editor"
 }
 
-function getUserGroup(decodedToken: any){
+function getUserGroup(decodedToken: any) {
   if (!decodedToken) {
-    return UserGroup.Unauthenticated
+    return UserGroup.Unauthenticated;
   }
-  const groups = decodedToken['cognito:groups'];
-  if (!groups || groups.length === 0) {
-    return UserGroup.Unauthenticated
+  const groups = decodedToken['cognito:groups'] as string[] | undefined;
+  if (groups?.includes(UserGroup.Editor)) {
+    return UserGroup.Editor;
   }
-  if (groups.includes(UserGroup.Editor)) {
-    return UserGroup.Editor
+  // Verified token with `sub` = signed-in user, even with no Cognito groups.
+  if (decodedToken.sub) {
+    return UserGroup.Authenticated;
   }
-  return UserGroup.Authenticated
+  return UserGroup.Unauthenticated;
 }
 
 @Injectable()
