@@ -1,5 +1,6 @@
 export interface ISearch {
-  tractate: string;
+  /** Omitted or empty means the query runs across every tractate. */
+  tractate?: string | null;
   text: string;
 }
 
