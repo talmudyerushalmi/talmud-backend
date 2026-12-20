@@ -29,6 +29,15 @@ export interface iTractate {
   title_eng: string;
   title_heb: string;
 }
+
+/** GUID is `<tractate>_<chapter>_<mishna>`. Tractate ids may contain underscores;
+ *  chapter and mishna are always the last two segments. */
+function tractateIdFromGuid(guid?: string): string | null {
+  if (!guid) return null;
+  const parts = guid.split('_');
+  if (parts.length < 3) return null;
+  return parts.slice(0, -2).join('_');
+}
 @Injectable()
 export class PagesService {
   constructor(
@@ -267,10 +276,33 @@ export class PagesService {
     // Override-aware decoration: stamps `part` on results inside a split halacha and
     // rewrites guids to canonical sources for unified halachas, so search-result clicks
     // land directly on the correct URL.
-    return this.halachaOverrideService.decorateSearchResults(
-      queryObj.tractate,
-      raw,
-    );
+    if (queryObj.tractate) {
+      return this.halachaOverrideService.decorateSearchResults(
+        queryObj.tractate,
+        raw,
+      );
+    }
+    // All-tractate results still need per-tractate override decoration, and the
+    // original order (the aggregation's $limit ranking) has to survive grouping.
+    const byTractate = new Map<string, { item: any; index: number }[]>();
+    raw.forEach((item, index) => {
+      const tractate = tractateIdFromGuid(item.guid) ?? '';
+      const group = byTractate.get(tractate) ?? [];
+      group.push({ item, index });
+      byTractate.set(tractate, group);
+    });
+    const decorated = new Array(raw.length);
+    for (const [tractate, group] of byTractate) {
+      const groupResults =
+        await this.halachaOverrideService.decorateSearchResults(
+          tractate,
+          group.map((entry) => entry.item),
+        );
+      group.forEach((entry, i) => {
+        decorated[entry.index] = groupResults[i];
+      });
+    }
+    return decorated;
   }
 
   async saveMishna(

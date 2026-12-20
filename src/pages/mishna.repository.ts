@@ -73,13 +73,12 @@ export class MishnaRepository {
 
   searchText(query: ISearch): Promise<ISearchResult[]> {
     const queryTextWithoutQuotes = query.text.replace(/"/g, '');
-    return this.mishnaModel
-      .aggregate([
-        {
-          $match: {
-            tractate: query.tractate,
-          },
-        },
+    const pipeline: any[] = [];
+    // No tractate means search every tractate. An explicit one keeps the old filter.
+    if (query.tractate) {
+      pipeline.push({ $match: { tractate: query.tractate } });
+    }
+    pipeline.push(
         {
           $unwind: '$lines',
         },
@@ -116,7 +115,9 @@ export class MishnaRepository {
           },
         },
         { $limit: 50 },
-      ])
+    );
+    return this.mishnaModel
+      .aggregate(pipeline)
       .catch((e) => {
         console.log('Error in search', e);
         return [];
